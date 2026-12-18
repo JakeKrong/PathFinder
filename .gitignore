@@ -1,3 +1,9 @@
+### Build output ###
+# All presets build into out/build/<preset>
+out/
+build/
+
+### CMake ###
 CMakeLists.txt.user
 CMakeCache.txt
 CMakeFiles
@@ -9,4 +15,23 @@ install_manifest.txt
 compile_commands.json
 CTestTestfile.cmake
 _deps
+# Personal presets; the shared ones live in CMakePresets.json
 CMakeUserPresets.json
+
+# External projects
+*-prefix/
+
+### IDEs ###
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+### Compiled files that escape the build folder ###
+*.obj
+*.pdb
+*.ilk
+*.exe
+*.lib
+*.dll

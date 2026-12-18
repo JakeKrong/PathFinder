@@ -1,12 +1,33 @@
-﻿# CMakeList.txt : CMake project for PathFinder, include source and define
-# project specific logic here.
-#
+﻿cmake_minimum_required (VERSION 3.25)
+project("PathFinder" VERSION 0.1.0)
 
-# Add source to this project's executable.
-add_executable (PathFinder "PathFinder.cpp" "PathFinder.h")
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
-if (CMAKE_VERSION VERSION_GREATER 3.12)
-  set_property(TARGET PathFinder PROPERTY CXX_STANDARD 20)
-endif()
+include(cmake/Sanitizers.cmake)
 
-# TODO: Add tests and install targets if needed.
+#Fetch SFML
+include (FetchContent)
+FetchContent_Declare(
+	sfml
+	GIT_REPOSITORY https://github.com/SFML/SFML.git
+	GIT_TAG 3.1.0
+)
+
+#Fetch Catch2
+FetchContent_Declare(
+	Catch2
+	GIT_REPOSITORY https://github.com/catchorg/catch2
+	GIT_TAG v3.16.1
+)
+
+FetchContent_MakeAvailable(sfml Catch2)
+
+enable_testing()
+
+# Include subdirectories
+add_subdirectory("engine")
+add_subdirectory("game")
+add_subdirectory("app")
+add_subdirectory("tests")

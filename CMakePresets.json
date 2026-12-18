@@ -1,0 +1,58 @@
+{
+    "version": 6,
+    "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
+    "configurePresets": [
+        {
+            "name": "windows-base",
+            "hidden": true,
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/out/build/${presetName}",
+            "installDir": "${sourceDir}/out/install/${presetName}",
+            "cacheVariables": {
+                "CMAKE_C_COMPILER": "cl.exe",
+                "CMAKE_CXX_COMPILER": "cl.exe",
+                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+            },
+            "condition": {
+                "type": "equals",
+                "lhs": "${hostSystemName}",
+                "rhs": "Windows"
+            }
+        },
+        {
+            "name": "x64-debug",
+            "displayName": "x64 Debug",
+            "inherits": "windows-base",
+            "architecture": { "value": "x64", "strategy": "external" },
+            "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+        },
+        {
+            "name": "x64-release",
+            "displayName": "x64 Release",
+            "inherits": "x64-debug",
+            "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+        },
+        {
+            "name": "x64-debug-asan",
+            "displayName": "x64 Debug + AddressSanitizer",
+            "inherits": "x64-debug",
+            "cacheVariables": { "PATHFINDER_ENABLE_ASAN": "ON" }
+        }
+    ],
+    "buildPresets": [
+        { "name": "x64-debug", "configurePreset": "x64-debug" },
+        { "name": "x64-release", "configurePreset": "x64-release" },
+        { "name": "x64-debug-asan", "configurePreset": "x64-debug-asan" }
+    ],
+    "testPresets": [
+        {
+            "name": "test-base",
+            "hidden": true,
+            "output": { "outputOnFailure": true },
+            "execution": { "noTestsAction": "error" }
+        },
+        { "name": "x64-debug", "inherits": "test-base", "configurePreset": "x64-debug" },
+        { "name": "x64-release", "inherits": "test-base", "configurePreset": "x64-release" },
+        { "name": "x64-debug-asan", "inherits": "test-base", "configurePreset": "x64-debug-asan" }
+    ]
+}

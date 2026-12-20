@@ -15,6 +15,13 @@ FetchContent_Declare(
 	GIT_TAG 3.1.0
 )
 
+#Fetch GLM
+FetchContent_Declare(
+    glm
+    GIT_REPOSITORY https://github.com/g-truc/glm.git
+    GIT_TAG 1.0.3
+)
+
 #Fetch Catch2
 FetchContent_Declare(
 	Catch2
@@ -22,7 +29,7 @@ FetchContent_Declare(
 	GIT_TAG v3.16.1
 )
 
-FetchContent_MakeAvailable(sfml Catch2)
+FetchContent_MakeAvailable(sfml Catch2 glm)
 
 enable_testing()
 

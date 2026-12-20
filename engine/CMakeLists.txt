@@ -10,6 +10,8 @@ target_sources(engine
 # PUBLIC: anything linking engine gets these headers, included as "engine/..."
 target_include_directories(engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
+target_link_libraries(engine PUBLIC glm::glm)
+
 target_compile_features(engine PUBLIC cxx_std_23)
 target_compile_options(engine PRIVATE
 	$<$<CXX_COMPILER_ID:MSVC>:/W4 /permissive->

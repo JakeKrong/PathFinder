@@ -65,3 +65,42 @@ TEST_CASE("A collinear segment contained in a longer one intersects", "[geometry
 	REQUIRE(IsIntersect(longWall, innerWall));
 	REQUIRE(IsIntersect(innerWall, longWall));
 }
+
+TEST_CASE("A touch missed only by rounding error still intersects", "[geometry][intersects]")
+{
+	// The second wall starts 10% of the way along the first, but 0.3 and 0.7 can't be stored exactly.
+	const Segment slanted{ { 0.0f, 0.0f }, { 3.0f, 7.0f } };
+	const Segment branch{ { 0.3f, 0.7f }, { 7.3f, -2.3f } };
+
+	REQUIRE(IsIntersect(slanted, branch));
+	REQUIRE(IsIntersect(branch, slanted));
+}
+
+TEST_CASE("Segments with a real 1 cm gap do not intersect", "[geometry][intersects]")
+{
+	const Segment floor{ { 0.0f, 0.0f }, { 4.0f, 0.0f } };
+	const Segment wall{ { 2.0f, 0.01f }, { 2.0f, 2.0f } };
+
+	REQUIRE_FALSE(IsIntersect(floor, wall));
+	REQUIRE_FALSE(IsIntersect(wall, floor));
+}
+
+TEST_CASE("A gap smaller than epsilon counts as touching on a long wall", "[geometry][intersects]")
+{
+	// Half a millimetre apart. SideOf grows with wall length, so the tolerance must too.
+	const Segment longFloor{ { 0.0f, 0.0f }, { 10.0f, 0.0f } };
+	const Segment wall{ { 5.0f, 0.0005f }, { 5.0f, 2.0f } };
+
+	REQUIRE(IsIntersect(longFloor, wall));
+	REQUIRE(IsIntersect(wall, longFloor));
+}
+
+TEST_CASE("A gap larger than epsilon does not count as touching on a short wall", "[geometry][intersects]")
+{
+	// Nearly 6 mm apart, but SideOf is tiny because the first wall is only 14 cm long.
+	const Segment shortWall{ { 0.0f, 0.0f }, { 0.1f, 0.1f } };
+	const Segment branch{ { 0.054f, 0.046f }, { 1.054f, -0.954f } };
+
+	REQUIRE_FALSE(IsIntersect(shortWall, branch));
+	REQUIRE_FALSE(IsIntersect(branch, shortWall));
+}

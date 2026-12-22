@@ -1,6 +1,10 @@
 #include "engine/Geometry.h"
 
 #include <algorithm>
+#include <cmath>
+
+#include <glm/geometric.hpp>
+
 namespace engine {
 
 	namespace {
@@ -15,12 +19,18 @@ namespace engine {
 			return Cross(line.b - line.a, point - line.a);
 		}
 
-		bool IsWithinBounds(const Segment& line, const glm::vec2& point) {
-			float xMax = std::max(line.a.x, line.b.x);
-			float yMax = std::max(line.a.y, line.b.y);
+		// True when a SideOf result means the point is within EPSILON of the line.
+		// SideOf is distance * line length, so the tolerance is scaled by the length to match.
+		bool IsOnLine(const Segment& line, float side) {
+			return std::abs(side) <= EPSILON * glm::length(line.b - line.a);
+		}
 
-			float xMin = std::min(line.a.x, line.b.x);
-			float yMin = std::min(line.a.y, line.b.y);
+		bool IsWithinBounds(const Segment& line, const glm::vec2& point) {
+			float xMax = std::max(line.a.x, line.b.x) + EPSILON;
+			float yMax = std::max(line.a.y, line.b.y) + EPSILON;
+
+			float xMin = std::min(line.a.x, line.b.x) - EPSILON;
+			float yMin = std::min(line.a.y, line.b.y) - EPSILON;
 			
 			return(point.x <= xMax && point.y <= yMax &&
 				point.x >= xMin && point.y >= yMin);
@@ -46,11 +56,11 @@ namespace engine {
 		const bool secondSplitsFirst = AreOpposite(firstASide, firstBSide);
 		const bool isCrossing = firstSplitsSecond && secondSplitsFirst;
 
-		// An end touches the other segment only if it is on its line (side is zero) and within its bounds.
-		const bool secondAOnFirst = secondASide == 0.0f && IsWithinBounds(first, second.a);
-		const bool secondBOnFirst = secondBSide == 0.0f && IsWithinBounds(first, second.b);
-		const bool firstAOnSecond = firstASide == 0.0f && IsWithinBounds(second, first.a);
-		const bool firstBOnSecond = firstBSide == 0.0f && IsWithinBounds(second, first.b);
+		// An end touches the other segment only if it is on its line (side is close to zero) and within its bounds.
+		const bool secondAOnFirst = IsOnLine(first, secondASide) && IsWithinBounds(first, second.a);
+		const bool secondBOnFirst = IsOnLine(first, secondBSide) && IsWithinBounds(first, second.b);
+		const bool firstAOnSecond = IsOnLine(second, firstASide) && IsWithinBounds(second, first.a);
+		const bool firstBOnSecond = IsOnLine(second, firstBSide) && IsWithinBounds(second, first.b);
 
 		return isCrossing
 			|| secondAOnFirst || secondBOnFirst

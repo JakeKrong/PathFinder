@@ -4,7 +4,7 @@ add_library(engine STATIC)
 
 target_sources(engine
 	PRIVATE
-		src/placeholder.cpp
+		src/Geometry.cpp
 )
 
 # PUBLIC: anything linking engine gets these headers, included as "engine/..."

@@ -5,6 +5,8 @@ add_library(engine STATIC)
 target_sources(engine
 	PRIVATE
 		src/Geometry.cpp
+		src/ecs/EntityManager.cpp
+		src/ecs/Registry.cpp
 )
 
 # PUBLIC: anything linking engine gets these headers, included as "engine/..."

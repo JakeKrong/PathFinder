@@ -5,6 +5,7 @@ add_executable(pathfinder_tests)
 target_sources(pathfinder_tests
 	PRIVATE
 		geometry_tests.cpp
+		ecs_tests.cpp
 )
 
 target_link_libraries(pathfinder_tests PRIVATE

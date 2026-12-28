@@ -21,7 +21,7 @@ namespace engine {
 	class ComponentArray : public IComponentArray {
 	public:
 		ComponentArray() {
-			m_ComponentArray.resize(ENTITY_CAP);
+			m_ComponentArray.resize(ENTITY_PEAK);
 		}
 
 		template<typename... Args>

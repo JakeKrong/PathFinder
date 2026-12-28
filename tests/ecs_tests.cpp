@@ -35,6 +35,49 @@ TEST_CASE("EntityManager basic operations", "[EntityManager]") {
 	REQUIRE(em.GetEntSignature(a).none());
 }
 
+TEST_CASE("EntityManager generation index should increase by 1 for entities destoyed and re-created", "[EntityManager]") {
+	EntityManager em;
+
+	Entity a = em.PopEntity();
+	REQUIRE(a.index == 1);
+	REQUIRE(a.gen == 1);
+	em.KillEntity(a);
+	em.RecycleEntity(a);
+
+	a = em.PopEntity();
+	REQUIRE(a.index == 1);
+	REQUIRE(a.gen == 2);
+}
+
+TEST_CASE("EntityManager gen index should increment upon re-using of entity id, whilst keeping entity live correctness", "[EntityManager]") {
+	EntityManager em;
+
+	//Create 3 seperate entities
+	Entity a = em.PopEntity();
+	REQUIRE(a.index == 1);
+	REQUIRE(a.gen == 1);
+
+	Entity b = em.PopEntity();
+	REQUIRE(b.index == 2);
+	REQUIRE(b.gen == 1);
+
+	Entity c = em.PopEntity();
+	REQUIRE(c.index == 3);
+	REQUIRE(c.gen == 1);
+
+	//Mark and reap 2nd entity created, gen counter should remain the same while entity is marked as destroyed
+	em.KillEntity(b);
+	REQUIRE_FALSE(em.IsEntityLive(b));
+	em.RecycleEntity(b);
+	REQUIRE(b.gen == 1);
+
+	//Popping new entity now should reuse the same id as previously recycled
+	Entity d = em.PopEntity();
+	REQUIRE(d.index == 2);
+	REQUIRE(d.gen == 2);
+
+}
+
 //  *** ComponentManager Tests *** //
 
 TEST_CASE("ComponentManager add/get/remove components", "[ComponentManager]") {
@@ -43,8 +86,8 @@ TEST_CASE("ComponentManager add/get/remove components", "[ComponentManager]") {
 	ComponentManager cm;
 	cm.RegisterComponent<TestComp>();
 
-	Entity e1 = 10;
-	Entity e2 = 20;
+	Entity e1{ 10 };
+	Entity e2{ 20 };
 
 	cm.AddComponent<TestComp>(e1, 42);
 	cm.AddComponent<TestComp>(e2, 99);
@@ -96,13 +139,13 @@ TEST_CASE("SystemManager entity signature change handling", "[SystemManager]") {
 	Signature newSig;
 	newSig.set(0, true);
 
-	sm.EntitySigChanged(123, oldSig, newSig);
+	sm.EntitySigChanged({ 123 }, oldSig, newSig);
 	auto ents = sys.GetEntities();
 	REQUIRE(ents.size() == 1);
-	REQUIRE(ents[0] == 123);
+	REQUIRE(ents[0].index == 123);
 
 	// Entity leaves when signature no longer matches
-	sm.EntitySigChanged(123, newSig, Signature{});
+	sm.EntitySigChanged({ 123 }, newSig, Signature{});
 	auto ents2 = sys.GetEntities();
 	REQUIRE(ents2.empty());
 }
@@ -123,11 +166,11 @@ TEST_CASE("Entity removal leaves a durable flag on the system", "[SystemManager]
 	Signature matching;
 	matching.set(0, true);
 
-	sm.EntitySigChanged(7, Signature{}, matching);
+	sm.EntitySigChanged({ 7 }, Signature{}, matching);
 	REQUIRE(sys.GetEntities().size() == 1);
 	REQUIRE_FALSE(sys.RemovalPending()); //An append must not look like a removal
 
-	sm.EntityDestroyed(7, matching);
+	sm.EntityDestroyed({ 7 }, matching);
 	REQUIRE(sys.GetEntities().empty());
 	REQUIRE(sys.RemovalPending());
 
@@ -138,7 +181,7 @@ TEST_CASE("Entity removal leaves a durable flag on the system", "[SystemManager]
 	REQUIRE_FALSE(sys.RemovalPending());
 
 	// Destroying an entity this system never held must not raise the flag
-	sm.EntityDestroyed(99, matching);
+	sm.EntityDestroyed({ 99 }, matching);
 	REQUIRE_FALSE(sys.RemovalPending());
 }
 
@@ -161,7 +204,7 @@ TEST_CASE("Destroy kills immediately but reaps later", "[Registry]") {
 	REQUIRE_FALSE(reg.IsEntityLive(a));
 	REQUIRE(reg.IsEntityLive(b));
 
-	// .However, component is still readable until the reap, so references held by a
+	// However, component is still readable until the reap, so references held by a
 	// system part-way through its update do not dangle
 	REQUIRE(reg.GetEntityComponent<TestComp>(a).val == 11);
 	REQUIRE(reg.GetAllComponents<TestComp>().size() == 2);

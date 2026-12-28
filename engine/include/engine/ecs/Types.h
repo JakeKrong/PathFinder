@@ -4,12 +4,22 @@
 #include <memory>
 #include <utility>
 
+#include <functional>
+
 namespace engine {
 
-	using Entity = std::uint16_t;
+	struct Entity {
+		std::uint32_t index{};
+		std::uint32_t gen{};
+
+		bool operator==(const Entity& entity) const {
+			return index == entity.index && gen == entity.gen;
+		}
+	};
+
 	using ComponentID = std::uint16_t;
 
-	constexpr Entity ENTITY_CAP = 1000;			//Expected upper limit for entity count
+	constexpr int ENTITY_PEAK = 1000;			//Expected peak for entity count (not restrictive)
 	constexpr ComponentID COMPONENT_CAP = 16;	//Cap for component types
 
 	using Signature = std::bitset<COMPONENT_CAP>;
@@ -23,3 +33,11 @@ namespace engine {
 	}
 
 }
+
+template<>
+struct std::hash<engine::Entity> {
+	std::size_t operator()(const engine::Entity k) const noexcept {
+		const std::uint64_t packed = (std::uint64_t{ k.index } << 32) | k.gen;
+		return std::hash<std::uint64_t>{}(packed);
+	}
+};

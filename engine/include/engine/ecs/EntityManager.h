@@ -26,6 +26,8 @@ namespace engine {
 		std::queue<Entity> m_AvailableEntities;
 		std::vector<Signature> m_EntSignatures;
 		std::vector<bool> m_LiveEntities;
+
+		std::uint32_t m_EntityCnt = 0;
 	};
 
 }

@@ -29,8 +29,11 @@ namespace engine {
 			m_CompManager->RegisterComponent<T>();
 		}
 
+		//Adding / removing from a destroyed or stale entity does nothing, as it may have been destroyed earlier in the same step
 		template<typename T, typename...Args>
 		void AddComponentToEntity(Entity ent, Args&&... args) {
+			if (!m_EntManager->IsEntityLive(ent)) return;
+
 			Signature oldEnttSig = m_EntManager->GetEntSignature(ent);
 			m_CompManager->AddComponent<T>(ent, std::forward<Args>(args)...);
 
@@ -43,6 +46,8 @@ namespace engine {
 
 		template<typename T>
 		void RemoveComponentFromEntity(Entity ent) {
+			if (!m_EntManager->IsEntityLive(ent)) return;
+
 			Signature oldEnttSig = m_EntManager->GetEntSignature(ent);
 			m_CompManager->RemoveComponent<T>(ent);
 
@@ -70,6 +75,8 @@ namespace engine {
 
 		template<typename T>
 		bool EntityHasComponent(const Entity& ent) {
+			if (!m_EntManager->IsEntityLive(ent)) return false;
+
 			Signature enttSig = m_EntManager->GetEntSignature(ent);
 			ComponentID compId = m_CompManager->GetComponentID<T>();
 			return (enttSig[compId]);

@@ -20,7 +20,7 @@ namespace engine {
 	};
 
 	//Holds one component type, and Components are packed with no gaps which allows for faster looping/iteration
-	//(Adding can move them in memory / reorder them, so don't hold a T& across either)
+	//(Adding can move them in memory and removing can reorder them, so don't hold a T& across either)
 	template<typename T>
 	class SparseSet : public ISparseSet {
 	public:

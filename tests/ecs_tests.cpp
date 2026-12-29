@@ -299,3 +299,91 @@ TEST_CASE("Destroying through a stale handle leaves the entity reusing its index
 	REQUIRE(reg.IsEntityLive(current));
 	REQUIRE(reg.GetEntityComponent<TestComp>(current).val == 7);
 }
+
+TEST_CASE("Entity's component checking should take into account for entity generation and live status", "[Registry]") {
+	struct TestComp { int val = 0; };
+
+	Registry reg;
+	reg.RegisterComponent<TestComp>();
+
+	Entity a = reg.CreateEntity();
+	reg.AddComponentToEntity<TestComp>(a, 7);
+	REQUIRE(reg.EntityHasComponent<TestComp>(a));
+
+	reg.DestroyEntity(a);
+	REQUIRE_FALSE(reg.EntityHasComponent<TestComp>(a)); //Destroyed entity should theoratically hold no components
+
+	reg.ReapDestroyed();
+	REQUIRE_FALSE(reg.EntityHasComponent<TestComp>(a));
+
+	SECTION("Stale entity index + gen should return false for component checking") {
+		Entity b = reg.CreateEntity();
+		REQUIRE(b.index == a.index); //Otherwise this never tests a reused index
+		reg.AddComponentToEntity<TestComp>(b, 7);
+		REQUIRE_FALSE(reg.EntityHasComponent<TestComp>(a));
+		REQUIRE(reg.EntityHasComponent<TestComp>(b));
+	}
+}
+
+TEST_CASE("Adding a component to a destroyed or stale entity does nothing", "[Registry]") {
+	struct TestComp { int val = 0; };
+
+	Registry reg;
+	reg.RegisterComponent<TestComp>();
+
+	Entity stale = reg.CreateEntity();
+	reg.DestroyEntity(stale);
+
+	reg.AddComponentToEntity<TestComp>(stale, 5); //Destroyed, but not reaped yet
+	REQUIRE(reg.GetAllComponents<TestComp>().empty());
+
+	reg.ReapDestroyed();
+	Entity current = reg.CreateEntity();
+	REQUIRE(current.index == stale.index);
+
+	reg.AddComponentToEntity<TestComp>(stale, 5);
+	REQUIRE_FALSE(reg.EntityHasComponent<TestComp>(current));
+	REQUIRE(reg.GetAllComponents<TestComp>().empty());
+}
+
+TEST_CASE("Removing a component through a stale entity leaves the entity reusing its index alone", "[Registry]") {
+	struct TestComp { int val = 0; };
+
+	Registry reg;
+	reg.RegisterComponent<TestComp>();
+
+	Entity stale = reg.CreateEntity();
+	reg.DestroyEntity(stale);
+	reg.ReapDestroyed();
+
+	Entity current = reg.CreateEntity();
+	REQUIRE(current.index == stale.index);
+	reg.AddComponentToEntity<TestComp>(current, 7);
+
+	reg.RemoveComponentFromEntity<TestComp>(stale);
+	REQUIRE(reg.EntityHasComponent<TestComp>(current));
+	REQUIRE(reg.GetEntityComponent<TestComp>(current).val == 7);
+
+	//The component must still be cleaned up with its owner, or the index can't be used properly again
+	reg.DestroyEntity(current);
+	reg.ReapDestroyed();
+	REQUIRE(reg.GetAllComponents<TestComp>().empty());
+}
+
+TEST_CASE("Removing a component from an entity destroyed this step leaves it for the reap", "[Registry]") {
+	struct TestComp { int val = 0; };
+
+	Registry reg;
+	reg.RegisterComponent<TestComp>();
+
+	Entity a = reg.CreateEntity();
+	reg.AddComponentToEntity<TestComp>(a, 7);
+	reg.DestroyEntity(a);
+
+	//Components stay readable until the reap, even if something tries to remove one
+	reg.RemoveComponentFromEntity<TestComp>(a);
+	REQUIRE(reg.GetEntityComponent<TestComp>(a).val == 7);
+
+	reg.ReapDestroyed();
+	REQUIRE(reg.GetAllComponents<TestComp>().empty());
+}

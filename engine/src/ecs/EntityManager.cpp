@@ -1,53 +1,55 @@
 #include "engine/ecs/EntityManager.h"
 
-#include "assert.h"
-#include <stdexcept>
-
 namespace engine {
 
 	EntityManager::EntityManager() {
 		m_EntSignatures.reserve(ENTITY_PEAK + 1);
 		m_LiveEntities.reserve(ENTITY_PEAK + 1);
+		m_Generations.reserve(ENTITY_PEAK + 1);
 
 		m_EntSignatures.emplace_back(Signature{});
 		m_LiveEntities.emplace_back(false);
+		m_Generations.emplace_back(0);
 	};
 
 	EntityManager::~EntityManager() {};
 
 	Entity EntityManager::PopEntity() {
-		//assert(m_AvailableEntities.size() != 0 && "No more available Entity ID's left!");
-		//if (m_AvailableEntities.empty()) throw std::runtime_error("EntityManager: No available Entity IDs left!");
-
-		Entity id{};
-
-		if (m_AvailableEntities.empty()) { //Entity count more than current max
-			++m_EntityCnt;
+		if (m_AvailableIndices.empty()) { //No recycled index to reuse, so add a new one
+			const auto index = static_cast<std::uint32_t>(m_Generations.size());
 			m_EntSignatures.push_back(Signature{});
-			id = Entity{ m_EntityCnt };
 			m_LiveEntities.push_back(true);
-		}
-		else { //If have previous used entity pushed back into entity queue, pop directly
-			id = m_AvailableEntities.front();
-			m_AvailableEntities.pop();
-			m_LiveEntities[id.index] = true;
+			m_Generations.push_back(1);
+			return Entity{ index, 1 };
 		}
 
-		++id.gen;
-		return id;
+		const std::uint32_t index = m_AvailableIndices.front();
+		m_AvailableIndices.pop();
+		m_LiveEntities[index] = true;
+		return Entity{ index, m_Generations[index] };
 	}
 
 	void EntityManager::KillEntity(Entity ent) {
+		if (!IsCurrentHandle(ent)) return;
 		m_LiveEntities[ent.index] = false;
 	}
 
 	void EntityManager::RecycleEntity(Entity ent) {
+		//A handle that was already recycled is now stale, so its index can't be freed twice
+		if (!IsCurrentHandle(ent)) return;
+
+		m_LiveEntities[ent.index] = false;
 		m_EntSignatures[ent.index].reset();
-		m_AvailableEntities.push(ent);
+		++m_Generations[ent.index];
+		m_AvailableIndices.push(ent.index);
 	}
 
 	bool EntityManager::IsEntityLive(Entity ent) const {
-		return ent.index < m_LiveEntities.size() && m_LiveEntities[ent.index];
+		return IsCurrentHandle(ent) && m_LiveEntities[ent.index];
+	}
+
+	bool EntityManager::IsCurrentHandle(Entity ent) const {
+		return ent.index != 0 && ent.index < m_Generations.size() && m_Generations[ent.index] == ent.gen;
 	}
 
 	const Signature& EntityManager::GetEntSignature (Entity ent) const {

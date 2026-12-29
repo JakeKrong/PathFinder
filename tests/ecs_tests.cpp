@@ -1,4 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
+#include <unordered_set>
+#include <vector>
 
 #include "engine/ecs/EntityManager.h"
 #include "engine/ecs/ComponentManager.h"
@@ -76,7 +78,52 @@ TEST_CASE("EntityManager gen index should increment upon re-using of entity id, 
 	REQUIRE(d.index == 2);
 	REQUIRE(d.gen == 2);
 
+	//Same index, but only the newer handle refers to a live entity
+	REQUIRE(em.IsEntityLive(d));
+	REQUIRE_FALSE(em.IsEntityLive(b));
 }
+
+TEST_CASE("EntityManager ignores kill and recycle calls made with a stale handle", "[EntityManager]") {
+	EntityManager em;
+
+	Entity stale = em.PopEntity();
+	em.KillEntity(stale);
+	em.RecycleEntity(stale);
+	Entity current = em.PopEntity();
+	REQUIRE(current.index == stale.index);
+
+	em.KillEntity(stale);
+	em.RecycleEntity(stale);
+	REQUIRE(em.IsEntityLive(current));
+
+	//The index must not have been freed a second time
+	REQUIRE(em.PopEntity().index != current.index);
+}
+
+TEST_CASE("EntityManager never treats a default handle as an entity", "[EntityManager]") {
+	EntityManager em;
+	REQUIRE_FALSE(em.IsEntityLive(Entity{}));
+
+	//Recycling it must not put the reserved index into use
+	em.RecycleEntity(Entity{});
+	REQUIRE(em.PopEntity().index != 0);
+}
+
+TEST_CASE("EntityManager generates total entity over estimated cap", "[EntityManager]") {
+	std::vector<Entity> entList;
+	EntityManager em;
+	for (int i = 0; i < ENTITY_PEAK + 1; i++) {
+		entList.emplace_back(em.PopEntity());
+	}
+
+	REQUIRE(entList.size() == ENTITY_PEAK + 1);
+	for (Entity ent : entList) REQUIRE(em.IsEntityLive(ent));
+
+	//No two handles are the same
+	std::unordered_set<Entity> unique(entList.begin(), entList.end());
+	REQUIRE(unique.size() == entList.size());
+}
+
 
 //  *** ComponentManager Tests *** //
 
@@ -230,4 +277,25 @@ TEST_CASE("Repeat destroy queues the entity for reaping once", "[Registry]") {
 
 	// A double-reaped ID would sit in the pool twice and be handed out to two live entities
 	REQUIRE(reg.CreateEntity() != reg.CreateEntity());
+}
+
+TEST_CASE("Destroying through a stale handle leaves the entity reusing its index alone", "[Registry]") {
+	struct TestComp { int val = 0; };
+
+	Registry reg;
+	reg.RegisterComponent<TestComp>();
+
+	Entity stale = reg.CreateEntity();
+	reg.DestroyEntity(stale);
+	reg.ReapDestroyed();
+
+	Entity current = reg.CreateEntity();
+	REQUIRE(current.index == stale.index);
+	reg.AddComponentToEntity<TestComp>(current, 7);
+
+	reg.DestroyEntity(stale);
+	reg.ReapDestroyed();
+
+	REQUIRE(reg.IsEntityLive(current));
+	REQUIRE(reg.GetEntityComponent<TestComp>(current).val == 7);
 }

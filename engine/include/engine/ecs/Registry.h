@@ -64,7 +64,7 @@ namespace engine {
 		}
 
 		template<typename T>
-		ComponentArray<T>& GetComponentArray() {
+		SparseSet<T>& GetComponentArray() {
 			return m_CompManager->GetComponentArray<T>();
 		}
 

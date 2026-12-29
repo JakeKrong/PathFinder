@@ -12,10 +12,11 @@ namespace engine {
 
 		Entity PopEntity();
 
-		//a. Clears entity's live flag straight
+		// Clears entity's live flag straight
 		void KillEntity(Entity);
 
-		//b. Does the structural work of entity deletion to circumvent mid-iteration entity removal
+		// Performs structural work of entity deletion (to circumvent mid-iteration entity removal)
+		// Raises the index's generation, so every handle given out before now is stale
 		void RecycleEntity(Entity);	
 
 		bool IsEntityLive(Entity) const;
@@ -23,11 +24,15 @@ namespace engine {
 		void SetSignature(Entity, Signature);
 
 	private:
-		std::queue<Entity> m_AvailableEntities;
+		//True when the handle's generation is the index's current one. Doesn't say whether the entity is live
+		bool IsCurrentHandle(Entity) const;
+
+		std::queue<std::uint32_t> m_AvailableIndices;
+
+		//All three are looked up by entity index. Index 0 is reserved, so a default Entity never refers to anything
 		std::vector<Signature> m_EntSignatures;
 		std::vector<bool> m_LiveEntities;
-
-		std::uint32_t m_EntityCnt = 0;
+		std::vector<std::uint32_t> m_Generations;
 	};
 
 }

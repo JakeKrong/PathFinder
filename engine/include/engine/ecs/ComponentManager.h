@@ -22,7 +22,7 @@ namespace engine {
 			assert(m_CurrComponentId < COMPONENT_CAP && "Entity has surpassed allowed component cap!");
 
 			m_ComponentTypeIds.insert({ typeInd, m_CurrComponentId });
-			m_ComponentTypeArraysMap.insert({ typeInd, CreateScope<SparseSet<T>>() });
+			m_ComponentSets.insert({ typeInd, CreateScope<SparseSet<T>>() });
 
 			++m_CurrComponentId;
 		}
@@ -38,11 +38,11 @@ namespace engine {
 		}
 
 		template<typename T>
-		SparseSet<T>& GetComponentArray() {
-			auto it = m_ComponentTypeArraysMap.find(typeid(T));
-			assert(it != m_ComponentTypeArraysMap.end() && "Trying to Get a Non-Registered Component's Array!");
+		SparseSet<T>& GetComponentSet() {
+			auto it = m_ComponentSets.find(typeid(T));
+			assert(it != m_ComponentSets.end() && "Trying to get the set of a non-registered component!");
 
-			if (it == m_ComponentTypeArraysMap.end()) throw std::out_of_range("GetComponentArray: component type is not registered!");
+			if (it == m_ComponentSets.end()) throw std::out_of_range("GetComponentSet: component type is not registered!");
 
 			return *static_cast<SparseSet<T>*>(it->second.get());
 		}
@@ -52,17 +52,17 @@ namespace engine {
 			std::type_index componentInd = typeid(T);
 			assert(m_ComponentTypeIds.find(componentInd) != m_ComponentTypeIds.end() && "Component Type is not registered!");
 
-			GetComponentArray<T>().Add(ent, std::forward<Args>(args)...);
+			GetComponentSet<T>().Add(ent, std::forward<Args>(args)...);
 		}
 
 		template<typename T>
 		void RemoveComponent(Entity ent) {
-			GetComponentArray<T>().Remove(ent);
+			GetComponentSet<T>().Remove(ent);
 		}
 
 		template<typename T>
 		T& GetComponent(Entity ent) {
-			return GetComponentArray<T>().Get(ent);
+			return GetComponentSet<T>().Get(ent);
 		}
 
 		template<typename T>
@@ -72,13 +72,13 @@ namespace engine {
 
 		void DestroyEntComponents(Entity ent, Signature entSig) {
 			for (auto& [typeInd, compId] : m_ComponentTypeIds) {
-				if (entSig[compId]) m_ComponentTypeArraysMap.at(typeInd)->EntityDestroyed(ent);
+				if (entSig[compId]) m_ComponentSets.at(typeInd)->EntityDestroyed(ent);
 			}
 		}
 
 	private:
 		std::unordered_map<std::type_index, ComponentID> m_ComponentTypeIds{};
-		std::unordered_map<std::type_index, Scope<ISparseSet>> m_ComponentTypeArraysMap{};
+		std::unordered_map<std::type_index, Scope<ISparseSet>> m_ComponentSets{};
 		ComponentID m_CurrComponentId = 0;
 	};
 

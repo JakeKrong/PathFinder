@@ -145,7 +145,7 @@ TEST_CASE("ComponentManager add/get/remove components", "[ComponentManager]") {
 	REQUIRE(comp1.val == 42);
 	REQUIRE(comp2.val == 99);
 
-	auto list = cm.GetComponentArray<TestComp>().GetAllTEntityComponent();
+	auto list = cm.GetComponentSet<TestComp>().GetAllTEntityComponent();
 	REQUIRE(list.size() == 2);
 	// Validate contents exist for e1 and e2
 	bool foundE1 = false, foundE2 = false;
@@ -162,7 +162,7 @@ TEST_CASE("ComponentManager add/get/remove components", "[ComponentManager]") {
 	destroySig.set(cm.GetComponentID<TestComp>(), true);
 
 	cm.DestroyEntComponents(e1, destroySig);
-	auto list2 = cm.GetComponentArray<TestComp>().GetAllTEntityComponent();
+	auto list2 = cm.GetComponentSet<TestComp>().GetAllTEntityComponent();
 
 	REQUIRE(list2.size() == 1);
 	REQUIRE(list2[0].first == e2);

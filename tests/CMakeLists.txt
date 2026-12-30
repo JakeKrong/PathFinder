@@ -7,6 +7,7 @@ target_sources(pathfinder_tests
 		geometry_tests.cpp
 		ecs_tests.cpp
 		sparse_set_tests.cpp
+		query_tests.cpp
 )
 
 target_link_libraries(pathfinder_tests PRIVATE

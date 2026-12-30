@@ -1,4 +1,8 @@
 #pragma once
+#include <tuple>
+#include <utility>
+#include <vector>
+
 #include "engine/ecs/Types.h"
 #include "engine/ecs/EntityManager.h"
 #include "engine/ecs/ComponentManager.h"
@@ -69,8 +73,8 @@ namespace engine {
 		}
 
 		template<typename T>
-		SparseSet<T>& GetComponentArray() {
-			return m_CompManager->GetComponentArray<T>();
+		SparseSet<T>& GetComponentSet() {
+			return m_CompManager->GetComponentSet<T>();
 		}
 
 		template<typename T>
@@ -85,7 +89,34 @@ namespace engine {
 		//For testing only
 		template<typename T>
 		std::vector<std::pair<Entity, T&>>GetAllComponents() {
-			return m_CompManager->GetComponentArray<T>().GetAllTEntityComponent();
+			return m_CompManager->GetComponentSet<T>().GetAllTEntityComponent();
+		}
+
+		//Calls func(Entity, Ts&...) once for every live entity holding all of Ts (order not fixed)
+		//(func may change component values and destroy entities, but must not add/remove any of Ts or call ReapDestroyed)
+		template<typename... Ts, typename Func>
+		void Query(Func&& func) {
+			static_assert(sizeof...(Ts) > 0, "Query needs at least one component type!");
+
+			//Look the sets up once here, not once per entity
+			std::tuple<SparseSet<Ts>&...> sets{ GetComponentSet<Ts>()... };
+
+			//A match has to be in every set, so only the shortest list needs looping over
+			const std::vector<Entity>* shortestEntSet = nullptr;
+			auto keepShortest = [&](const std::vector<Entity>& entities) {
+				if (!shortestEntSet || entities.size() < shortestEntSet->size()) shortestEntSet = &entities;
+			};
+			(keepShortest(std::get<SparseSet<Ts>&>(sets).GetEntities()), ...);
+
+			for (Entity ent : *shortestEntSet) {
+				//Destroyed entities stay in the sets until ReapDestroyed
+				if (!m_EntManager->IsEntityLive(ent)) continue;
+
+				const bool hasAll = (std::get<SparseSet<Ts>&>(sets).Has(ent) && ...);
+				if (!hasAll) continue;
+
+				func(ent, std::get<SparseSet<Ts>&>(sets).Get(ent)...);
+			}
 		}
 
 	// *** System functions ***//

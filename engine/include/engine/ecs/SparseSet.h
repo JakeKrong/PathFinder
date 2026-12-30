@@ -89,6 +89,11 @@ namespace engine {
 			return m_Components.size();
 		}
 
+		//Read-only list of the entities holding this component (in same order of component)
+		const std::vector<Entity>& GetEntities() const {
+			return m_Entities;
+		}
+
 		std::vector<std::pair<Entity, T&>> GetAllTEntityComponent() { //For testing only
 			std::vector<std::pair<Entity, T&>> entComponent;
 
@@ -105,7 +110,6 @@ namespace engine {
 		std::vector<std::uint32_t> m_Sparse;	// To track Entity to Component index
 		std::vector<Entity> m_Entities;			// To track Component to Entity index
 		std::vector<T> m_Components;			// Actual vector storing the components
-		
 	};
 
 }

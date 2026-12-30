@@ -81,7 +81,7 @@ TEST_CASE("Query finds the same entities whichever component is rarer or listed 
 	REQUIRE(rareFirst == std::vector<Entity>{ both });
 }
 
-TEST_CASE("Query gives access to the stored components, not copies", "[Query]") {
+TEST_CASE("Query gives direct access/reference to the stored components, not copies", "[Query]") {
 	Registry reg = MakeRegistry();
 
 	Entity first = reg.CreateEntity();
@@ -123,7 +123,7 @@ TEST_CASE("Destroying each entity as a query visits it skips nobody", "[Query]")
 		reg.DestroyEntity(ent);
 	});
 
-	//Compared without relying on the visiting order, which isn't guaranteed
+	//Order-indenpendant compare, as order is not guaranteed
 	REQUIRE(std::ranges::is_permutation(visited, created));
 
 	//All of them are destroyed now, so the next query finds nobody, before or after reaping

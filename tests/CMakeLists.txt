@@ -10,6 +10,7 @@ target_sources(pathfinder_tests
 		query_tests.cpp
 		command_buffer_tests.cpp
 		system_list_tests.cpp
+		event_queue_tests.cpp
 )
 
 target_link_libraries(pathfinder_tests PRIVATE

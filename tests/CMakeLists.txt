@@ -5,6 +5,12 @@ add_executable(pathfinder_tests)
 target_sources(pathfinder_tests
 	PRIVATE
 		geometry_tests.cpp
+		ecs_tests.cpp
+		sparse_set_tests.cpp
+		query_tests.cpp
+		command_buffer_tests.cpp
+		system_list_tests.cpp
+		event_queue_tests.cpp
 )
 
 target_link_libraries(pathfinder_tests PRIVATE

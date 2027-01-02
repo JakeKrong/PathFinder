@@ -6,7 +6,6 @@
 #include "engine/ecs/Types.h"
 #include "engine/ecs/EntityManager.h"
 #include "engine/ecs/ComponentManager.h"
-#include "engine/ecs/SystemManager.h"
 #include "engine/ecs/EventQueue.h"
 
 namespace engine {
@@ -38,28 +37,22 @@ namespace engine {
 		void AddComponentToEntity(Entity ent, Args&&... args) {
 			if (!m_EntManager->IsEntityLive(ent)) return;
 
-			Signature oldEnttSig = m_EntManager->GetEntSignature(ent);
 			m_CompManager->AddComponent<T>(ent, std::forward<Args>(args)...);
 
-			Signature newEnttSig = oldEnttSig; 
-			newEnttSig.set(m_CompManager->GetComponentID<T>(), true);
-
-			m_EntManager->SetSignature(ent, newEnttSig);
-			m_SysManager->EntitySigChanged(ent, oldEnttSig, newEnttSig);
+			Signature enttSig = m_EntManager->GetEntSignature(ent);
+			enttSig.set(m_CompManager->GetComponentID<T>(), true);
+			m_EntManager->SetSignature(ent, enttSig);
 		}
 
 		template<typename T>
 		void RemoveComponentFromEntity(Entity ent) {
 			if (!m_EntManager->IsEntityLive(ent)) return;
 
-			Signature oldEnttSig = m_EntManager->GetEntSignature(ent);
 			m_CompManager->RemoveComponent<T>(ent);
 
-			Signature newEnttSig = oldEnttSig;
-			newEnttSig.set(m_CompManager->GetComponentID<T>(), false);
-
-			m_EntManager->SetSignature(ent, newEnttSig);
-			m_SysManager->EntitySigChanged(ent, oldEnttSig, newEnttSig);
+			Signature enttSig = m_EntManager->GetEntSignature(ent);
+			enttSig.set(m_CompManager->GetComponentID<T>(), false);
+			m_EntManager->SetSignature(ent, enttSig);
 		}
 
 		template<typename T>
@@ -119,24 +112,12 @@ namespace engine {
 			}
 		}
 
-	// *** System functions ***//
-		template<typename T>
-		T& RegisterSystem() {
-			return m_SysManager->RegisterSys<T>();
-		}
-
-		template<typename T>
-		void SetSystemSignature(Signature sig) {
-			m_SysManager->SetSignature<T>(sig);
-		}
-
 	// *** Event Queue functions ***//
 		EventQueue& GetEventQueue();
 
 	private:
 		Scope<EntityManager> m_EntManager;
 		Scope<ComponentManager> m_CompManager;
-		Scope<SystemManager> m_SysManager;
 		Scope<EventQueue> m_EventQ;
 
 		//Killed this frame, not yet structurally removed

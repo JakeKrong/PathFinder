@@ -9,6 +9,7 @@ target_sources(pathfinder_tests
 		sparse_set_tests.cpp
 		query_tests.cpp
 		command_buffer_tests.cpp
+		system_list_tests.cpp
 )
 
 target_link_libraries(pathfinder_tests PRIVATE

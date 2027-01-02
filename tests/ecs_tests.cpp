@@ -4,9 +4,7 @@
 
 #include "engine/ecs/EntityManager.h"
 #include "engine/ecs/ComponentManager.h"
-#include "engine/ecs/SystemManager.h"
 #include "engine/ecs/Registry.h"
-#include "engine/ecs/ISystem.h"
 #include "engine/ecs/Types.h"
 
 using namespace engine;
@@ -167,69 +165,6 @@ TEST_CASE("ComponentManager add/get/remove components", "[ComponentManager]") {
 	REQUIRE(list2.size() == 1);
 	REQUIRE(list2[0].first == e2);
 	REQUIRE(list2[0].second.val == 99); //Destroyed entity data must be intact after the swap-and-pop
-}
-
-//  *** SystemManager Tests *** //
-
-TEST_CASE("SystemManager entity signature change handling", "[SystemManager]") {
-	struct TestSys : public ISystem {};
-	SystemManager sm;
-
-	TestSys& sys = sm.RegisterSys<TestSys>();
-
-	Signature sysSig;
-	sysSig.set(0, true);
-	sm.SetSignature<TestSys>(sysSig);
-
-	// Entity enters system when signature matches
-	Signature oldSig; // empty
-	Signature newSig;
-	newSig.set(0, true);
-
-	sm.EntitySigChanged({ 123 }, oldSig, newSig);
-	auto ents = sys.GetEntities();
-	REQUIRE(ents.size() == 1);
-	REQUIRE(ents[0].index == 123);
-
-	// Entity leaves when signature no longer matches
-	sm.EntitySigChanged({ 123 }, newSig, Signature{});
-	auto ents2 = sys.GetEntities();
-	REQUIRE(ents2.empty());
-}
-
-TEST_CASE("Entity removal leaves a durable flag on the system", "[SystemManager]") {
-	struct TestSys : public ISystem {
-		bool RemovalPending() const { return m_EntitiesRemoved; }
-		void ConsumeRemoval() { m_EntitiesRemoved = false; }
-	};
-
-	SystemManager sm;
-	TestSys& sys = sm.RegisterSys<TestSys>();
-
-	Signature sysSig;
-	sysSig.set(0, true);
-	sm.SetSignature<TestSys>(sysSig);
-
-	Signature matching;
-	matching.set(0, true);
-
-	sm.EntitySigChanged({ 7 }, Signature{}, matching);
-	REQUIRE(sys.GetEntities().size() == 1);
-	REQUIRE_FALSE(sys.RemovalPending()); //An append must not look like a removal
-
-	sm.EntityDestroyed({ 7 }, matching);
-	REQUIRE(sys.GetEntities().empty());
-	REQUIRE(sys.RemovalPending());
-
-	// Still set after any number of frames in which the system never got to run
-	REQUIRE(sys.RemovalPending());
-
-	sys.ConsumeRemoval();
-	REQUIRE_FALSE(sys.RemovalPending());
-
-	// Destroying an entity this system never held must not raise the flag
-	sm.EntityDestroyed({ 99 }, matching);
-	REQUIRE_FALSE(sys.RemovalPending());
 }
 
 //  *** Registry Tests *** //
